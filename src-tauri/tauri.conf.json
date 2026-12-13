@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Stromlaufplan",
+  "version": "1.0.0",
+  "identifier": "com.stefantappeiner.stromlaufplan",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Stromlaufplan-Assistent",
+        "width": 1500,
+        "height": 950,
+        "minWidth": 1100,
+        "minHeight": 650
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "German"
+        ]
+      }
+    },
+    "shortDescription": "Stromlaufpläne nach CEI 64-8 mit Assistent erstellen",
+    "publisher": "Stefan Tappeiner"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ5MTIyOUVDNTgwMjU5MjIKUldRaVdRSlk3Q2tTU2NoZUdPSktWbGZrUTU4ZmlweitWQ0VlMzJFMGl5dVpZNTU5SFZpY25jQ00K",
+      "endpoints": [
+        "https://github.com/stefantappeiner/stromlaufplan/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}
