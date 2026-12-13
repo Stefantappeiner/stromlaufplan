@@ -11,10 +11,12 @@ Windows-App zum Erstellen von Stromlaufplänen nach italienischer Norm (CEI 64-8
 - Zeichenmodus mit Symbolbibliothek (ca. 75 Symbole), eigene Blätter, Blatt fixieren
 - Aderfarben einstellbar; Plan auf Deutsch oder Italienisch
 - Drucken / PDF (A3 quer) mit Berechnungsprotokoll, Export SVG
-- Projekte als `.slp`-Datei; Speichern, Öffnen und Exportieren starten immer auf dem Desktop
+- Neues Projekt (Strg+N): mit Assistent, leer oder als Kopie – mit Kundendaten, automatischer Plan-Nr. und Rückfrage bei ungespeicherten Änderungen
+- Projekte als `.slp`-Datei (Speichern / Speichern unter); Speichern, Öffnen und Exportieren starten immer auf dem Desktop
+- Austausch mit dem DiCo Manager über den Ordner „Dokumente\Tappeiner Apps“ (änderbar): Kundenliste kommt vom DiCo Manager, neue/geänderte Kunden und fertige Pläne (Schaltschema + Blätter) gehen an den DiCo Manager
 
 ## Tastenkürzel
-Strg+S speichern · Strg+P drucken · im Zeichenmodus: Entf löschen, R drehen, Strg+Z rückgängig, Esc abbrechen
+Strg+N neues Projekt · Strg+S speichern · Strg+Umschalt+S speichern unter · Strg+P drucken · im Zeichenmodus: Entf löschen, R drehen, Strg+Z rückgängig, Esc abbrechen
 
 ## Neue Version veröffentlichen
 1. Version in `src-tauri/tauri.conf.json` erhöhen (z. B. 1.0.1).
