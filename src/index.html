@@ -473,6 +473,10 @@ function defaultState(){
     gruppen:[g],
     kreise:[newKreis('licht',g.id,1,'de'),newKreis('steck',g.id,2,'de')]};
 }
+// Firmendaten aus dem Datenkern (gepflegt in der App-Zentrale); zwischengespeichert für den Start
+let KF=(()=>{try{return (typeof EMBED!=='undefined'&&EMBED)?null:JSON.parse(localStorage.getItem('slp-kfirma'))||null}catch(e){return null}})();
+const kfName=()=>KF?(KF.marke||KF.firma||''):'';
+const kfZeile=()=>KF?[KF.marke||KF.firma,KF.strasse,[KF.plz,KF.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '):'';
 let settings={maxKW:250,maxLS:6,char:'C',fils:'gemischt',colors:null,firma:'',ersteller:'',austausch:'',autoSend:true,planSeq:{},localKunden:[]};
 try{ Object.assign(settings,JSON.parse(localStorage.getItem('slp-settings')||'{}')); }catch(e){}
 if(!settings.colors) settings.colors={...DEF_COL};
@@ -786,11 +790,12 @@ function titleBlock(S,T,W,H,titel,blatt){
   for(let i=1;i<4;i++) g+=`<line x1="${bx}" y1="${by+34+i*25}" x2="${bx+bw}" y2="${by+34+i*25}" stroke-width="1"/>`;
   g+=`<line x1="${bx+bw*.62}" y1="${by+34}" x2="${bx+bw*.62}" y2="${by+bh}" stroke-width="1"/>`;
   t+=txt(bx+10,by+23,titel,'th');
+  if(KF&&KF.logo&&!(typeof EMBED!=='undefined'&&EMBED)) g+=`<image href="${KF.logo}" x="${bx+bw-150}" y="${by+4}" width="142" height="27" preserveAspectRatio="xMaxYMid meet"/>`;
   const cell=(cx,cy,l,v)=>txt(cx,cy+10,l,'tl')+txt(cx,cy+21,cut(v,cx>bx+10?26:44),'t');
   t+=cell(bx+8,by+34,T.kunde,P.kunde)+cell(bx+bw*.62+8,by+34,T.plan,P.planNr);
   t+=cell(bx+8,by+59,T.adresse,P.adresse)+cell(bx+bw*.62+8,by+59,T.datum,P.datum.split('-').reverse().join('.'));
   t+=cell(bx+8,by+84,T.anlage,P.anlage)+cell(bx+bw*.62+8,by+84,'CEI 64-8 · D.M. 37/2008',blatt);
-  t+=cell(bx+8,by+109,T.firma,[P.firma,P.ersteller].filter(Boolean).join(' – '))+cell(bx+bw*.62+8,by+109,T.ersteller,P.ersteller);
+  t+=cell(bx+8,by+109,T.firma,KF&&!(typeof EMBED!=='undefined'&&EMBED)?kfZeile():[P.firma,P.ersteller].filter(Boolean).join(' – '))+cell(bx+bw*.62+8,by+109,T.ersteller,P.ersteller);
   return {g,t};
 }
 const SVGSTYLE=`<style>.t{font-size:11px;fill:#111}.ts{font-size:10px;fill:#111}.tb{font-size:11px;font-weight:bold;fill:#111}.th{font-size:16px;font-weight:bold;fill:#0f2a4a}.tl{font-size:8.5px;fill:#666}.ti{font-size:10px;font-style:italic;fill:#0f2a4a}</style>`;
@@ -1503,7 +1508,7 @@ function npRender(){
     </div>
     <div class="grid g2" style="margin-top:10px">${ip('anlage','Anlage / Bezeichnung im Plan',n.anlage||ob.label,{ph:'z. B. Wohnung 2. OG'})}<label class="f"><span>Plan-Nr. (automatisch)</span><input data-np="planNr" value="${esc(n.planNr)}"></label></div>
     ${n.dup?`<div class="box">In deiner Kundenliste gibt es schon <b>${esc(n.dup.name)}</b>${n.dup.city?' in '+esc(n.dup.city):''}. <button data-npact="usedup">Vorhandenen verwenden</button> <button data-npact="okdup">Trotzdem neu anlegen</button></div>`:''}
-    <div class="box blue">Firma und Ersteller: <b>${esc([settings.firma,settings.ersteller].filter(Boolean).join(' – ')||'noch nicht eingetragen')}</b> (in den Einstellungen) · Datum: heute</div>`;
+    <div class="box blue">Firma und Ersteller: <b>${esc([kfName()||settings.firma,settings.ersteller].filter(Boolean).join(' – ')||'noch nicht eingetragen')}</b> (in den Einstellungen) · Datum: heute</div>`;
   }
   $('#modalRoot').innerHTML=`<div class="modal-bg"><div class="modal"><h2>Neues Projekt${n.page==='kunde'?' – Kundendaten':''}</h2>${body}
     <div class="mfoot"><button data-npact="close">Abbrechen</button><span class="sp"></span>${n.page==='kunde'?'<button data-npact="back">Zurück</button><button data-npact="skip">Überspringen</button>':''}<button class="pri" data-npact="next">${n.page==='kunde'&&n.mode!=='assist'?'Projekt anlegen':'Weiter'}</button></div></div></div>`;
@@ -1533,7 +1538,7 @@ function npProjData(skip){
   return {id:uid(),planNr:NP.planNr||nextPlanNr(false),kd,obj,anlage:(skip?'':NP.anlage||obj.label)||''};
 }
 function applyProj(S,pd){
-  const P=S.projekt; Object.assign(P,{id:pd.id,planNr:pd.planNr,datum:todayIso(),kd:pd.kd,obj:pd.obj,firma:settings.firma||P.firma||'',ersteller:settings.ersteller||P.ersteller||''});
+  const P=S.projekt; Object.assign(P,{id:pd.id,planNr:pd.planNr,datum:todayIso(),kd:pd.kd,obj:pd.obj,firma:kfName()||settings.firma||P.firma||'',ersteller:settings.ersteller||P.ersteller||''});
   if(pd.anlage) P.anlage=pd.anlage; syncProj(S);
 }
 function startFresh(){ curPath=''; savedHash=''; try{ localStorage.setItem('slp-path',''); localStorage.setItem('slp-saved',''); }catch(e){} draw.key='b1'; draw.undo={}; }
@@ -1638,7 +1643,7 @@ function settingsDlg(){
       <label class="f"><span>Standard: FI/LS im Assistenten</span><select data-set="fils">${opt([['nein','Nein, nur LS'],['gemischt','Ja, wo sinnvoll'],['alle','Ja, alle Stromkreise']],settings.fils)}</select></label>
     </div>
     <h3 style="font-size:14px;margin:16px 0 6px">Firma (für das Schriftfeld neuer Projekte)</h3>
-    <div class="grid g2"><label class="f"><span>Firma</span><input data-sets="firma" value="${esc(settings.firma||'')}"></label><label class="f"><span>Erstellt von</span><input data-sets="ersteller" value="${esc(settings.ersteller||'')}"></label></div>
+    <div class="grid g2"><label class="f"><span>Firma${KF?' <small style="font-weight:400">(aus der App-Zentrale)</small>':''}</span><input data-sets="firma" value="${esc(kfName()||settings.firma||'')}" ${KF?'readonly title="Wird in der App-Zentrale gepflegt (Stammdaten → Firma)"':''}></label><label class="f"><span>Erstellt von</span><input data-sets="ersteller" value="${esc(settings.ersteller||'')}"></label></div>
     <p class="sub" style="margin:8px 0 0">Kundenliste: ${(settings.localKunden||[]).length} Kunden aus gespeicherten Projekten ${(settings.localKunden||[]).length?'<button type="button" data-w="kclear">Liste leeren</button>':''}</p>
     <h3 style="font-size:14px;margin:16px 0 6px">Aderfarben</h3>
     <div class="toolbar" style="margin:0 0 8px"><select id="colPreset" style="width:auto"><option value="">Vorlage wählen …</option>${opt(Object.entries(FARB_VORL).map(([k,v])=>[k,v.n]),'')}</select></div>
@@ -1810,7 +1815,9 @@ const HTT={fs:null,
 
 // Datenkern: Ordner aus der App-Zentrale, tägliche Sicherung der gespeicherten Pläne und Status melden
 if(TAU&&TAU.fs&&!EMBED){ const F=TAU.fs; HTT.fs={exists:p=>F.exists(p),read:p=>F.readTextFile(p),write:(p,d)=>F.writeTextFile(p,d),mkdir:p=>F.mkdir(p,{recursive:true}).catch(()=>{}),list:async d=>(await F.readDir(d)).map(e=>e.name),remove:p=>F.remove(p),home:()=>TAU.path.homeDir()};
-  setTimeout(async()=>{ try{ const pf=await HTT.kernPfad(); if(!pf||!(await HTT.fs.exists(pf))) return; let v=''; try{ v=await TAU.app.getVersion(); }catch(e){}
+  setTimeout(async()=>{ try{ const pf=await HTT.kernPfad(); if(!pf||!(await HTT.fs.exists(pf))) { if(KF){ KF=null; localStorage.removeItem('slp-kfirma'); typeof refresh==="function"&&refresh(); } return; }
+    try{ const fp=HTT.j(pf,'firma.json'); const d=(await HTT.fs.exists(fp))?(JSON.parse(await HTT.fs.read(fp)).daten||null):null; if(JSON.stringify(d)!==JSON.stringify(KF)){ KF=d; if(d) localStorage.setItem('slp-kfirma',JSON.stringify(d)); else localStorage.removeItem('slp-kfirma'); typeof refresh==="function"&&refresh(); } }catch(e){}
+    let v=''; try{ v=await TAU.app.getVersion(); }catch(e){}
     if(localStorage.getItem('slp-sichTag')!==HTT.heute()){ const L={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); L[k]=localStorage.getItem(k); }
       await HTT.sicherung(pf,'stromlaufplan',JSON.stringify({app:'stromlaufplan',gesichert:new Date().toISOString(),localStorage:L})); localStorage.setItem('slp-sichTag',HTT.heute()); }
     await HTT.status(pf,{app:'stromlaufplan',name:'Stromlaufplan',version:v,an:true,fehler:''}); }catch(e){} },1500); }
