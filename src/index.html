@@ -1965,17 +1965,17 @@ function msSteuer(M,R){let g='';const u=msUst(M),dc=/DC/.test(u),yTop=90,yBot=92
  const cnt={},used={};const auxPin=(b,kind)=>{cnt[b]=(cnt[b]||0)+1;const n=cnt[b];return kind==='nc'?`${n}1-${n}2`:`${n}3-${n}4`};
  const P=R.P.filter(p=>!p.rail),PR=R.P.filter(p=>p.rail);let col=0;const pos=[];
  const xp=i=>x0+60+i*dx;
- const lastX=xp(P.length-1);g+=mL(x0,yBus,lastX,yBus)+mDot(x0,yBus);
+ const lastX=xp(P.length-1)+(P.length&&P[P.length-1].par&&P[P.length-1].par[0]===0?46:0);g+=mL(x0,yBus,lastX,yBus)+mDot(x0,yBus);
  P.forEach((p,i)=>{const x=xp(i);col++;pos.push(col);g+=mDot(x,yBus)+mT(x,40,String(col),'tb','middle');let yy=yBus;const tops=[];
-  p.els.forEach((e,k)=>{const gap=p.par&&k===p.par[0]?30:14;g+=mL(x,yy,x,yy+gap);yy+=gap;tops.push(yy);let pins='';
+  p.els.forEach((e,k)=>{const gap=p.par&&k===p.par[0]&&k>0?30:14;g+=mL(x,yy,x,yy+gap);yy+=gap;tops.push(yy);let pins='';
    if(e.tim){pins=e.t==='tno'?'15-18':'15-16';mContact.links=2;g+=mContact(x,yy,e.t==='tno'?'no':'nc','-'+e.b,pins)+mActuator(x,yy,'tim');(used[e.b]=used[e.b]||[]).push([pins,col])}
    else if(e.t==='no'||e.t==='nc'){pins=auxPin(e.b,e.t);mContact.links=1;g+=mContact(x,yy,e.t,'-'+e.b,pins);(used[e.b]=used[e.b]||[]).push([pins,col])}
    else if(e.t==='tno'||e.t==='tnc'){pins=e.t==='tno'?'13-14':'21-22';mContact.links=2;g+=mContact(x,yy,e.t==='tno'?'no':'nc','-'+e.b,(e.txt?e.txt+' ':'')+pins)+mActuator(x,yy,'taster')}
    yy+=40});
   if(p.par&&p.par[1]===p.els.length-1){g+=mL(x,yy,x,yy+18);yy+=18}
   if(p.par){/* Selbsthaltung / Oder-Kontakt: Abzweig unter dem Bus, Kontakt rechts daneben auf gleicher Höhe, Rückführung unter dem Kontakt */
-   const [a,b,el]=p.par,xa=x+46,y1=tops[a]-14,y2=tops[b]+40+10,yc0=tops[a]+(tops[b]+40-tops[a]-40)/2,pins=auxPin(el.b,el.t);
-   g+=mDot(x,y1)+mL(x,y1,xa,y1)+mL(xa,y1,xa,yc0)+mContact(xa,yc0,el.t,'-'+el.b,pins)+mL(xa,yc0+40,xa,y2)+mL(xa,y2,x,y2)+mDot(x,y2);(used[el.b]=used[el.b]||[]).push([pins,col])}
+   const [a,b,el]=p.par,xa=x+46,amBus=a===0,y1=amBus?yBus:tops[a]-14,y2=tops[b]+40+10,yc0=amBus?tops[a]:tops[a]+(tops[b]+40-tops[a]-40)/2,pins=auxPin(el.b,el.t);
+   g+=(amBus?mDot(xa,y1):mDot(x,y1)+mL(x,y1,xa,y1))+mL(xa,y1,xa,yc0)+mContact(xa,yc0,el.t,'-'+el.b,pins)+mL(xa,yc0+40,xa,y2)+mL(xa,y2,x,y2)+mDot(x,y2);(used[el.b]=used[el.b]||[]).push([pins,col])}
   const yc=820;g+=mL(x,yy,x,yc);
   if(p.coil.t==='lamp')g+=mLamp(x,yc,'-'+p.coil.b,p.coil.txt,p.coil.farbe);else g+=mCoil(x,yc,'-'+p.coil.b,p.coil.t,p.coil.txt);
   g+=mL(x,yc+34,x,yBot)+mDot(x,yBot);p.col=col});
