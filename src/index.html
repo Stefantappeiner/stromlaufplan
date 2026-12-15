@@ -1821,6 +1821,22 @@ if(TAU&&TAU.fs&&!EMBED){ const F=TAU.fs; HTT.fs={exists:p=>F.exists(p),read:p=>F
     if(localStorage.getItem('slp-sichTag')!==HTT.heute()){ const L={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); L[k]=localStorage.getItem(k); }
       await HTT.sicherung(pf,'stromlaufplan',JSON.stringify({app:'stromlaufplan',gesichert:new Date().toISOString(),localStorage:L})); localStorage.setItem('slp-sichTag',HTT.heute()); }
     await HTT.status(pf,{app:'stromlaufplan',name:'Stromlaufplan',version:v,an:true,fehler:''}); }catch(e){} },1500); }
+// Aufträge aus dem Angebots-Assistenten / der App-Zentrale abholen (neuer Plan für das Projekt) + Lebenszeichen
+let SLPAUF=localStorage.getItem('slp-auftrag')||'',SLPLEBT=0;
+async function slpAuftrag(){ if(EMBED||!TAU) return; try{ const pf=await HTT.kernPfad(); if(!pf) return;
+  if(Date.now()-SLPLEBT>25000){ SLPLEBT=Date.now(); try{ await HTT.status(pf,{app:'stromlaufplan',lebt:SLPLEBT}); }catch(e){} }
+  const p=HTT.j(pf,'_auftrag','stromlaufplan.json'); if(!(await HTT.fs.exists(p))) return; const a=JSON.parse(await HTT.fs.read(p));
+  if(!a||!a.id||a.id===SLPAUF||Date.now()-(a.zeit||0)>600000) return; SLPAUF=a.id; localStorage.setItem('slp-auftrag',a.id);
+  if(a.ziel!=='projekt'||!a.projekt) return;
+  const rd=async n=>{ const f=HTT.j(pf,n); return (await HTT.fs.exists(f))?JSON.parse(await HTT.fs.read(f)):null; };
+  const P=((await rd('projekte.json'))||{eintraege:[]}).eintraege.find(x=>x.id===a.projekt); if(!P){ toast('Projekt '+a.projekt+' nicht gefunden'); return; }
+  const K=((await rd('kunden.json'))||{eintraege:[]}).eintraege.find(x=>x.id===P.kunde)||{name:P.kundeName||''};
+  await newProjectDlg(false); if(typeof NP==='undefined'||!NP.page) return;
+  NP.kd={...emptyKd(),name:K.name||'',street:K.strasse||'',zip:K.plz||'',city:K.ort||'',prov:K.prov||'BZ',tax:K.piva||K.cf||'',phone:K.tel||'',email:K.email||''};
+  const m=String(P.baustelle||'').match(/^([^,\d]+?)\s+(\d+\w*)\s*(?:,\s*(?:\d{5}\s+)?(.+))?$/); NP.obj={...emptyObj(),label:'',street:m?m[1].trim():(P.baustelle||''),nr:m?m[2]:'',comune:m&&m[3]?m[3].trim():(K.ort||''),prov:K.prov||'BZ'};
+  NP.anlage=P.titel||''; NP.pnr=P.id; npRender(); toast('Projekt '+P.id+' – Kunde und Baustelle übernommen');
+ }catch(e){} }
+if(!EMBED&&TAU){ setTimeout(slpAuftrag,2500); setInterval(slpAuftrag,4000); }
 // Version und Auto-Update (wie Hydraulikschema, DiCo Manager und Jahresbilanz)
 if(TAU&&TAU.app) TAU.app.getVersion().then(v=>{ $('#appVer').textContent='v'+v; }).catch(()=>{});
 if(TAU&&TAU.updater&&!EMBED){ (async()=>{ try{
